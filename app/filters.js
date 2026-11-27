@@ -28,10 +28,25 @@ export function verdictRank(deal) {
 
 // The three-tier signal shown on every card. The tag is the short English
 // label; the note is the one-sentence evidence from the data itself.
+// The top tier is named for the 90-day window it is judged on: a "90-day
+// low" means the price is at or below the lowest price seen in the past
+// 90 days — never an all-time claim, which we do not track.
 export function labelFor(deal) {
-  if (deal.verdict === "record") return { tag: "Record low", note: deal.verdictReason };
+  if (deal.verdict === "record") return { tag: "90-day low", note: deal.verdictReason };
   if (deal.verdict === "good") return { tag: "Real deal", note: deal.verdictReason };
   return { tag: "Caution", note: deal.verdictReason };
+}
+
+// How long ago an ISO check time was, in short form ("25m ago", "2h ago",
+// "3d ago"). Computed live at render time from the viewer's clock, so a
+// price checked this morning honestly reads as hours old by the evening.
+// `now` is injectable for tests; pass a Date or a millisecond timestamp.
+export function checkedAgo(iso, now = Date.now()) {
+  const mins = Math.max(0, Math.floor((new Date(now).getTime() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return mins + "m ago";
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return hours + "h ago";
+  return Math.round(hours / 24) + "d ago";
 }
 
 // Short "27 Nov 2026, 07:20 UTC" form of an ISO check time.

@@ -50,6 +50,9 @@ a { color: var(--green); }
 .reset-btn { flex: none; align-self: center; font: inherit; font-size: 13px; font-weight: 700; color: var(--green); background: #fff; border: 1.5px solid var(--green); border-radius: 10px; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
 .reset-btn:hover { background: var(--green-soft); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+/* One-line gloss for the current sort order, so "Signal + discount" does
+   not read as jargon. Lives between the filter row and the chips. */
+.sort-hint { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
 .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .chip:hover { border-color: var(--green); }
 .chip.active { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
@@ -95,12 +98,24 @@ a { color: var(--green); }
 .badge-good { background: #1d4ed8; }
 .badge-caution { background: #b45309; }
 .label-note { font-size: 12px; color: var(--muted); }
+/* Evidence caveat (short history / list-price baseline): an amber chip
+   plus one short sentence, on the card and in the detail evidence box. */
+.flag-line { margin: 0 0 4px; display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.35; }
+.flag-chip { flex: none; background: #92400e; color: #fff; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.flag-note { color: var(--muted); }
+.evidence .flag-line { font-size: 13px; margin-bottom: 10px; }
+.evidence .flag-note { color: var(--ink); }
+/* Honest-search note: sits under a "Search at …" button, never above it,
+   so the button label and the explanation read as one unit. */
+.search-note { margin: 0 0 10px; font-size: 12px; color: var(--muted); text-align: center; }
+.detail .search-note { text-align: left; margin: -4px 0 12px; font-size: 13px; }
 /* The evidence sentence is two lines at most on a card; the full text shows
    on the detail page. */
 .card .label-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .also { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--green); background: var(--green-soft); border-radius: 8px; padding: 4px 8px; }
 .also a { color: var(--green); }
 .checked { margin: 0; font-size: 12px; color: var(--muted); }
+.checked strong { color: var(--green-deep); }
 .usual-source { margin: 0 0 4px; font-size: 12px; color: var(--muted); line-height: 1.35; }
 /* Keep the card tight: the usual-price source is two lines at most on a card;
    the full text still shows on the detail page. */

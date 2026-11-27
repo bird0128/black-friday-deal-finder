@@ -3,7 +3,7 @@
 // browser; nothing here talks to the network.
 
 import { DEALS, CATEGORIES, STORES, REJECTED_DEALS } from "./data.js";
-import { filterDeals, sortDeals } from "./filters.js";
+import { filterDeals, sortDeals, checkedAgo, checkedShort } from "./filters.js";
 import { listHTML, detailHTML, esc } from "./views.js";
 
 const state = { q: "", category: "All", store: "All", minPct: 0, sort: "best", signal: "all" };
@@ -18,6 +18,31 @@ const storeSelect = document.getElementById("store-filter");
 const discountSelect = document.getElementById("discount-filter");
 const sortSelect = document.getElementById("sort");
 const resetBtn = document.getElementById("reset-filters");
+const sortHint = document.getElementById("sort-hint");
+const tagline = document.getElementById("tagline");
+
+// What the current sort order actually means, in one line — the default
+// "Signal + discount" reads as jargon, so it gets a plain-English gloss.
+const SORT_HINTS = {
+  best: "Signal + discount: 90-day lows first, then real deals, then caution — biggest discount first in each group.",
+  saved: "Most money saved: biggest dollar saving first.",
+  price: "Lowest price: cheapest sale price first.",
+  az: "Name A–Z: alphabetical by product name.",
+};
+
+function renderSortHint() {
+  if (sortHint) sortHint.textContent = SORT_HINTS[state.sort] || SORT_HINTS.best;
+}
+
+// The header tagline carries the same live freshness as the cards: the
+// absolute check time plus how long ago that was, from the viewer's clock.
+function renderTagline() {
+  if (!tagline) return;
+  const checked = DEALS[0].checked;
+  tagline.textContent =
+    "US prices in USD · Checked " + checkedShort(checked) + " (" + checkedAgo(checked) +
+    ") · Prices may have changed";
+}
 
 function filtersActive() {
   return state.q.trim() !== "" || state.category !== "All" || state.store !== "All" || state.minPct > 0 || state.signal !== "all";
@@ -42,7 +67,7 @@ function renderChips() {
     )
     .join("") +
     '<span class="chips-divider" aria-hidden="true"></span>' +
-    sigBtn("record", "● Record low only", recordCount) +
+    sigBtn("record", "● 90-day low only", recordCount) +
     sigBtn("hide-caution", "● Hide Caution deals", cautionCount);
 }
 
@@ -55,6 +80,7 @@ function renderStores() {
 function renderList() {
   window.__shotReady = false;
   toolbar.hidden = false;
+  renderSortHint();
   // The signal capsules live in the toolbar, but their numbers follow the
   // list filters, so they are re-rendered with every list render.
   renderChips();
@@ -134,6 +160,7 @@ discountSelect.addEventListener("change", () => {
 
 sortSelect.addEventListener("change", () => {
   state.sort = sortSelect.value;
+  renderSortHint();
   renderList();
 });
 
@@ -152,6 +179,7 @@ resetBtn.addEventListener("click", () => {
   searchInput.value = "";
   discountSelect.value = "0";
   sortSelect.value = "best";
+  renderSortHint();
   renderChips();
   renderStores();
   renderList();
@@ -159,4 +187,6 @@ resetBtn.addEventListener("click", () => {
 
 renderChips();
 renderStores();
+renderSortHint();
+renderTagline();
 route();

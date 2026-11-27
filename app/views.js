@@ -2,7 +2,7 @@
 // Every value that comes from data is escaped before it is inserted.
 // Discount % and money saved are computed by filters.js, never stored.
 
-import { pctOff, saved, money, labelFor, checkedShort, alsoAt, groupSavingStats, bestPriceInfo } from "./filters.js";
+import { pctOff, saved, money, labelFor, checkedShort, checkedAgo, alsoAt, groupSavingStats, bestPriceInfo } from "./filters.js";
 
 export function esc(s) {
   return String(s)
@@ -36,7 +36,7 @@ function verdictBadge(deal) {
 
 // Where this deal's price sits on the 90-day scale, as linear positions.
 // With a known 90-day low the scale runs min(low90, price) → max(usual, price)
-// and marks three points (a record-low current price sits below the old low,
+// and marks three points (a current price below the old low sits below it,
 // so the scale starts at the current price). Without one it runs
 // usual×0.8 → max(usual, price)×1.05 and marks only current and usual.
 // Positions are percentages along the bar.
@@ -48,7 +48,10 @@ export function priceBarPoints(deal) {
     lo = Math.min(deal.low90, deal.price);
     hi = Math.max(deal.usual, deal.price);
     points = [
-      { key: "low", label: "90-day low", value: deal.low90 },
+      // The stored low is the previous low in the window: when the current
+      // price beats it, say so on the label — "90-day low" alone would read
+      // as if $169 were still the low when the price is $149.
+      { key: "low", label: deal.price < deal.low90 ? "Previous 90-day low" : "90-day low", value: deal.low90 },
       { key: "current", label: "Current", value: deal.price },
       { key: "usual", label: "Usual (median)", value: deal.usual },
     ];
@@ -89,7 +92,7 @@ export function priceBarHTML(deal, large, showScale = true) {
     .join("");
   // Labels sit on two rows so values at the same spot can never print on top
   // of each other: the current price above the track, the 90-day low and the
-  // usual price below it. A record-low deal has current == low, so the two
+  // usual price below it. A deal at its 90-day low has current == low, so the two
   // used to collide on one row; now they cannot.
   const labelSpan = (p) =>
     '<span class="pbar-label ' + alignClass(p.pct) + '" style="left:' + p.pct.toFixed(1) + '%">' +
@@ -111,8 +114,14 @@ export function priceBarHTML(deal, large, showScale = true) {
   } else if (usual) {
     bottomLabels = labelSpan(usual);
   }
+  // When the current price sits below the previous 90-day low, the axis
+  // starts at the current price (see priceBarPoints), so the note must say
+  // so: "90-day low to usual price" would claim the scale starts at $169
+  // while the $149 dot sits left of it.
   const scaleNote = deal.low90 != null
-    ? "Scale: 90-day low to usual price"
+    ? deal.price < deal.low90
+      ? "Scale: " + money(lo) + " to " + money(hi) + " — current price is below the previous 90-day low (" + money(deal.low90) + ")"
+      : "Scale: 90-day low to usual price"
     : "Scale: usual price ± range (no 90-day low on record)";
   return (
     '<div class="pbar' + (large ? " pbar-large" : "") + '">' +
@@ -124,6 +133,15 @@ export function priceBarHTML(deal, large, showScale = true) {
     (showScale ? '<p class="pbar-scale">' + esc(scaleNote) + "</p>" : "") +
     "</div>"
   );
+}
+
+// A per-deal caveat about the evidence itself: a short history (the deal
+// is newer than the 90-day window) or a list-price baseline (the "usual"
+// is the list price, not a tracked median). Shown on the card and in the
+// detail evidence box; deals without one show nothing.
+function flagHTML(deal) {
+  if (!deal.flag) return "";
+  return '<p class="flag-line"><span class="flag-chip">' + esc(deal.flag.label) + '</span> <span class="flag-note">' + esc(deal.flag.note) + "</span></p>";
 }
 
 // Buy button: a real product page gets "Buy at …"; a deal whose store
@@ -160,16 +178,22 @@ export function cardHTML(deal, deals) {
     '<p class="prices"><span class="price">' + money(deal.price) + '</span> <s class="was">' + money(deal.usual) + "</s></p>" +
     '<p class="save">' + money(saved(deal)) + " off</p>" +
     '<p class="label-line">' + verdictBadge(deal) + '<span class="label-note">' + esc(lab.note) + "</span></p>" +
+    flagHTML(deal) +
     priceBarHTML(deal, false, false) +
     '<p class="usual-source">Usual: ' + esc(deal.usualSource) + "</p>" +
     "</div></a>" +
     '<div class="card-foot">' +
     also +
-    '<p class="checked">Checked ' + esc(checkedShort(deal.checked)) + "</p>" +
+    '<p class="checked">Checked <strong>' + esc(checkedAgo(deal.checked)) + "</strong> · " + esc(checkedShort(deal.checked)) + "</p>" +
     '<div class="card-actions">' +
     '<a class="why-link" href="#/deal/' + esc(deal.id) + '">Why this verdict →</a>' +
     '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">' + esc(storeBtnLabel(deal)) + "</a>" +
-    "</div></div>" +
+    "</div>" +
+    // A search entry opens a store search, not the product page — say so
+    // right under the button, so "Search at …" is never mistaken for a
+    // direct link.
+    (deal.productUrl ? "" : '<p class="search-note">Search link — no direct product page found</p>') +
+    "</div>" +
     "</article>"
   );
 }
@@ -257,10 +281,13 @@ export function detailHTML(deal, deals) {
   const pct1 = ((1 - deal.price / deal.usual) * 100).toFixed(1);
   let rule;
   if (deal.verdict === "record") {
-    rule = deal.low90 != null
-      ? "Record low: the current price is at or below the 90-day low (" + money(deal.low90) + ")" +
-        (deal.price < deal.low90 ? " — " + money(deal.low90 - deal.price) + " below it." : " — exactly the low.")
-      : "Record low: the current price is at or below the lowest price we could confirm in the past 90 days.";
+    if (deal.low90 != null && deal.price < deal.low90) {
+      rule = "90-day low: the current price is " + money(deal.low90 - deal.price) + " below the previous 90-day low (" + money(deal.low90) + ").";
+    } else if (deal.low90 != null) {
+      rule = "90-day low: the current price matches the lowest price seen in the past 90 days (" + money(deal.low90) + ").";
+    } else {
+      rule = "90-day low: the current price is at or below the lowest price we could confirm in the past 90 days.";
+    }
   } else if (deal.verdict === "good") {
     rule = "Real deal: a genuine cut of " + pct + "% below the 90-day median — real money off, though not a new 90-day low.";
   } else {
@@ -300,19 +327,21 @@ export function detailHTML(deal, deals) {
     '<p class="save big-save">You save ' + money(saved(deal)) + " (" + pct + "% off the usual price)</p>" +
     '<section class="detail-box evidence"><h2>Why this is a ' + esc(lab.tag.toLowerCase()) + "</h2>" +
     '<p class="label-line big-label">' + verdictBadge(deal) + '<span class="label-note">' + esc(lab.note) + "</span></p>" +
+    flagHTML(deal) +
     priceBarHTML(deal, true) +
     '<p class="usual-source">Usual: ' + esc(deal.usualSource) + "</p>" +
     "</section>" +
     '<p class="blurb">' + esc(deal.blurb) + "</p>" +
     '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">' + esc(storeBtnLabel(deal)) + "</a>" +
+    (deal.productUrl ? "" : '<p class="search-note">This opens a store search — we could not verify a direct product page for this deal.</p>') +
     '<section class="detail-box"><h2>Price check</h2>' +
     "<dl>" +
-    "<dt>Checked</dt><dd>" + esc(checkedShort(deal.checked)) + "</dd>" +
+    "<dt>Checked</dt><dd>" + esc(checkedShort(deal.checked)) + " (" + esc(checkedAgo(deal.checked)) + ")</dd>" +
     "<dt>Deal coverage</dt><dd>" + sourceCell + "</dd>" +
     (historyCell ? "<dt>Price history</dt><dd>" + historyCell + "</dd>" : "") +
     "<dt>Sale price</dt><dd>" + money(deal.price) + "</dd>" +
     "<dt>Usual price</dt><dd>" + money(deal.usual) + "</dd>" +
-    (deal.low90 != null ? "<dt>90-day low</dt><dd>" + money(deal.low90) + "</dd>" : "") +
+    (deal.low90 != null ? "<dt>" + (deal.price < deal.low90 ? "Previous 90-day low" : "90-day low") + "</dt><dd>" + money(deal.low90) + "</dd>" : "") +
     "</dl>" +
     "<p>Prices can change fast on Black Friday — always confirm the price on the store page before you buy.</p>" +
     "</section>" +
