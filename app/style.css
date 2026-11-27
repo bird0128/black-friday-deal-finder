@@ -147,7 +147,10 @@ a { color: var(--green); }
 .pbar-large .pbar-track { height: 8px; }
 .pbar-large .pbar-dot { width: 14px; height: 14px; margin-top: -7px; }
 .pbar-large .pbar-current { width: 18px; height: 18px; margin-top: -9px; }
-.pbar-large .pbar-labels { font-size: 12.5px; height: 34px; }
+/* The low and the usual price each get their own label row under the track
+   (v7: they shared one row and printed on top of each other on narrow
+   cards), so a large label row is one line tall, not two. */
+.pbar-large .pbar-labels { font-size: 12.5px; height: 17px; }
 
 /* Stats bar (whole-site numbers, above the list) */
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--green-deep); border-radius: var(--radius); padding: 8px 18px; margin: 4px 0 6px; }

@@ -73,16 +73,23 @@ export function alsoAt(deal, deals) {
 // different stores are one product: only the group's lowest verified price
 // counts, once. Caution listings count too — they are real products in the
 // view, and their small saving pulls the average down honestly.
+// Flagged listings do NOT count: a Short-history or List-price-baseline
+// deal has no tracked 90-day median, so its saving is not "vs the 90-day
+// median" and must not enter an average that claims to be. `excluded` is
+// how many flagged listings the input set held, so the stats bar can say
+// so instead of silently dropping them.
 export function groupSavingStats(deals) {
+  let excluded = 0;
   const byGroup = new Map();
   for (const d of deals) {
+    if (d.flag) { excluded++; continue; }
     const cur = byGroup.get(d.group);
     if (!cur || d.price < cur.price) byGroup.set(d.group, d);
   }
   const groups = [...byGroup.values()];
-  if (!groups.length) return { groups: 0, avg: 0 };
+  if (!groups.length) return { groups: 0, avg: 0, excluded };
   const sum = groups.reduce((acc, d) => acc + (d.usual - d.price) / d.usual, 0);
-  return { groups: groups.length, avg: sum / groups.length };
+  return { groups: groups.length, avg: sum / groups.length, excluded };
 }
 
 // Mean real saving per unique product (same as groupSavingStats().avg).

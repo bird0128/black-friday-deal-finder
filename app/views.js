@@ -90,30 +90,21 @@ export function priceBarHTML(deal, large, showScale = true) {
         esc(p.label) + " " + esc(money(p.value)) + '"></span>',
     )
     .join("");
-  // Labels sit on two rows so values at the same spot can never print on top
-  // of each other: the current price above the track, the 90-day low and the
-  // usual price below it. A deal at its 90-day low has current == low, so the two
-  // used to collide on one row; now they cannot.
+  // Labels sit on three rows so values at the same spot can never print on
+  // top of each other: the current price above the track, the 90-day low
+  // under it, and the usual price on its own row below that. The low and
+  // the usual used to share one row under the track, and on a narrow card
+  // their labels ran together (v6: "Previous 90-day low $169" printed
+  // into "Usual (median) $199" on the AirPods card). A deal at its 90-day
+  // low has current == low, so the top row still never collides with the
+  // row below it — each row holds exactly one label.
   const labelSpan = (p) =>
     '<span class="pbar-label ' + alignClass(p.pct) + '" style="left:' + p.pct.toFixed(1) + '%">' +
     esc(p.label) + " <strong>" + esc(money(p.value)) + "</strong></span>";
   const topLabels = byKey.current ? labelSpan(byKey.current) : "";
-  let bottomLabels = "";
-  const low = byKey.low;
-  const usual = byKey.usual;
-  if (low && usual) {
-    if (Math.abs(low.pct - usual.pct) < 15) {
-      const mid = (low.pct + usual.pct) / 2;
-      bottomLabels =
-        '<span class="pbar-label ' + alignClass(mid) + '" style="left:' + mid.toFixed(1) + '%">' +
-        esc(low.label) + " <strong>" + esc(money(low.value)) + "</strong> · " +
-        esc(usual.label) + " <strong>" + esc(money(usual.value)) + "</strong></span>";
-    } else {
-      bottomLabels = labelSpan(low) + labelSpan(usual);
-    }
-  } else if (usual) {
-    bottomLabels = labelSpan(usual);
-  }
+  const bottomRows = [];
+  if (byKey.low) bottomRows.push(labelSpan(byKey.low));
+  if (byKey.usual) bottomRows.push(labelSpan(byKey.usual));
   // When the current price sits below the previous 90-day low, the axis
   // starts at the current price (see priceBarPoints), so the note must say
   // so: "90-day low to usual price" would claim the scale starts at $169
@@ -129,7 +120,7 @@ export function priceBarHTML(deal, large, showScale = true) {
     '<div class="pbar-track" role="meter" aria-label="Current price ' + esc(money(deal.price)) +
     " on a scale from " + esc(money(lo)) + " to " + esc(money(hi)) + '" aria-valuemin="' + lo +
     '" aria-valuemax="' + hi + '" aria-valuenow="' + deal.price + '">' + dots + "</div>" +
-    '<div class="pbar-labels">' + bottomLabels + "</div>" +
+    bottomRows.map((r) => '<div class="pbar-labels">' + r + "</div>").join("") +
     (showScale ? '<p class="pbar-scale">' + esc(scaleNote) + "</p>" : "") +
     "</div>"
   );
@@ -186,7 +177,7 @@ export function cardHTML(deal, deals) {
     also +
     '<p class="checked">Checked <strong>' + esc(checkedAgo(deal.checked)) + "</strong> · " + esc(checkedShort(deal.checked)) + "</p>" +
     '<div class="card-actions">' +
-    '<a class="why-link" href="#/deal/' + esc(deal.id) + '">Why this verdict →</a>' +
+    '<a class="why-link" href="#/deal/' + esc(deal.id) + '">See why →</a>' +
     '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">' + esc(storeBtnLabel(deal)) + "</a>" +
     "</div>" +
     // A search entry opens a store search, not the product page — say so
@@ -203,7 +194,14 @@ export function cardHTML(deal, deals) {
 export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, rejectedOpen) {
   const stats = groupSavingStats(filtersActive ? shownDeals : allDeals);
   const avg = Math.round(stats.avg * 100);
-  const avgLabel = "Average saving across " + stats.groups + " unique product" + (stats.groups === 1 ? "" : "s");
+  // The average is measured only against tracked 90-day medians, so the
+  // label says so — and when the current view holds flagged deals (short
+  // history or list-price baseline) the note says how many were left out
+  // of the average, instead of silently dropping them.
+  const avgLabel = "Average saving across " + stats.groups + " unique product" + (stats.groups === 1 ? "" : "s") + " with 90-day price history";
+  const avgSub = stats.excluded > 0
+    ? "vs the 90-day median · " + stats.excluded + " flagged deal" + (stats.excluded === 1 ? "" : "s") + " not counted"
+    : "vs the 90-day median, not list price";
   const firstNum = filtersActive ? shownDeals.length : allDeals.length;
   const firstLabel = filtersActive ? "Matching deals (of " + allDeals.length + ")" : "Verified deals";
   // Two representative rejected cases ride on the existing note line, so the
@@ -212,7 +210,7 @@ export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, re
   return (
     '<section class="stats" aria-label="Site statistics">' +
     '<div class="stat"><span class="stat-num">' + firstNum + '</span><span class="stat-label">' + esc(firstLabel) + "</span></div>" +
-    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">' + esc(avgLabel) + '</span><span class="stat-sub">vs the 90-day median, not list price</span></div>' +
+    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">' + esc(avgLabel) + '</span><span class="stat-sub">' + esc(avgSub) + "</span></div>" +
     '<button type="button" class="stat stat-btn" id="rejected-toggle" aria-expanded="' + (rejectedOpen ? "true" : "false") + '" aria-controls="rejected-drawer">' +
     '<span class="stat-num">' + rejectedDeals.length + '</span><span class="stat-label">Deals filtered out</span>' +
     '<span class="stat-hint">' + (rejectedOpen ? "Hide the list ↑" : "Tap to see why ↓") + "</span></button>" +

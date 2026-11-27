@@ -1,1 +1,38 @@
-[{"file":"1-deals.jpg","note":"rejected-deals drawer open (7 items, 2-col grid); height measured so drawer + first card row both fit; v6: 90-day-low capsule, flag chips, search notes, freshness lines","path":"#/","viewport":{"height":1419,"width":1280}},{"file":"2-filtered.jpg","note":"search 'airpods'; drawer closed; v6: 90-day-low capsule, Best Buy card badge+copy agree on 90-day basis, AirPods Max 2 note fits two lines","path":"#/","viewport":{"height":800,"width":1280}},{"file":"3-deal-phone.jpg","note":"no scroll; viewport measured tall enough for header + full toolbar (search, selects, sort hint, all chips) + first card in one frame; v6: chips row fully visible","path":"#/","viewport":{"height":1147,"width":390}},{"file":"4-deal-detail.jpg","note":"whole evidence chain incl. Deal coverage + Price history rows; v6: 'Why this is a 90-day low', scale note names the real range, 'Previous 90-day low' row, freshness in Checked row","path":"#/deal/airpods-pro-3-amazon","viewport":{"height":1200,"width":1280}}]
+[
+  {
+    "file": "1-deals.jpg",
+    "note": "rejected-deals drawer open (7 items, 2-col grid); height measured so drawer + first card row both fit; v6: 90-day-low capsule, flag chips, search notes, freshness lines; v7: 24% average across 18 products with 90-day price history (3 flagged not counted), two-row price bars, See why links, Search buttons fit",
+    "path": "#/",
+    "viewport": {
+      "height": 1454,
+      "width": 1280
+    }
+  },
+  {
+    "file": "2-filtered.jpg",
+    "note": "search 'airpods'; drawer closed; v6: 90-day-low capsule, Best Buy card badge+copy agree on 90-day basis, AirPods Max 2 note fits two lines; v7: low/usual labels on separate rows (no overlap), stats 15% across 2 products",
+    "path": "#/",
+    "viewport": {
+      "height": 800,
+      "width": 1280
+    }
+  },
+  {
+    "file": "3-deal-phone.jpg",
+    "note": "no scroll; viewport measured tall enough for header + full toolbar (search, selects, sort hint, all chips) + first card in one frame; v6: chips row fully visible; v7: longer stats label wraps, frame taller",
+    "path": "#/",
+    "viewport": {
+      "height": 1196,
+      "width": 390
+    }
+  },
+  {
+    "file": "4-deal-detail.jpg",
+    "note": "whole evidence chain incl. Deal coverage + Price history rows; v6: 'Why this is a 90-day low', scale note names the real range, 'Previous 90-day low' row, freshness in Checked row; v7: Deal coverage without Macworld price history, Usual cites CamelCamelCamel, two-row price bar",
+    "path": "#/deal/airpods-pro-3-amazon",
+    "viewport": {
+      "height": 1200,
+      "width": 1280
+    }
+  }
+]
