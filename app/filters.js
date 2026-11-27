@@ -1,0 +1,89 @@
+// DealVerdict — pure deal logic: prices, discounts, verdicts, search/filter/sort.
+// No DOM here, so every function is easy to test and reuse.
+// Discounts are always measured against "usual" (the typical price over the
+// past 90 days), never against an inflated list price.
+
+// Discount % off the usual price, rounded to a whole number.
+export function pctOff(deal) {
+  if (!deal.usual || deal.usual <= 0) return 0;
+  return Math.round((1 - deal.price / deal.usual) * 100);
+}
+
+// Money saved vs the usual price.
+export function saved(deal) {
+  return Math.max(0, deal.usual - deal.price);
+}
+
+export function money(n) {
+  const v = Math.round(n * 100) / 100;
+  return "$" + v.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+}
+
+// Verdict order for the default sort: record first, then good, caution last.
+const VERDICT_RANK = { record: 0, good: 1, caution: 2 };
+
+export function verdictRank(deal) {
+  return VERDICT_RANK[deal.verdict] ?? 2;
+}
+
+// The three-tier signal shown on every card. The tag is the short English
+// label; the note is the one-sentence evidence from the data itself.
+export function labelFor(deal) {
+  if (deal.verdict === "record") return { tag: "Record low", note: deal.verdictReason };
+  if (deal.verdict === "good") return { tag: "Real deal", note: deal.verdictReason };
+  return { tag: "Caution", note: deal.verdictReason };
+}
+
+// Short "27 Nov 2026, 07:20 UTC" form of an ISO check time.
+export function checkedShort(iso) {
+  const d = new Date(iso);
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return day + " " + months[d.getUTCMonth()] + " " + d.getUTCFullYear() + ", " + hh + ":" + mm + " UTC";
+}
+
+// Same product at another store: same group, different listing.
+export function sameProduct(a, b) {
+  return a.id !== b.id && a.group === b.group;
+}
+
+export function alsoAt(deal, deals) {
+  return deals.filter((d) => sameProduct(deal, d));
+}
+
+// Mean real saving across record + good deals only, as a fraction (e.g. 0.28).
+// Caution deals are excluded: their "discount" is mostly list-price theatre.
+export function avgRealSaving(deals) {
+  const real = deals.filter((d) => d.verdict === "record" || d.verdict === "good");
+  if (!real.length) return 0;
+  const sum = real.reduce((acc, d) => acc + (d.usual - d.price) / d.usual, 0);
+  return sum / real.length;
+}
+
+export function filterDeals(deals, state) {
+  const q = (state.q || "").trim().toLowerCase();
+  return deals.filter((d) => {
+    if (state.category && state.category !== "All" && d.category !== state.category) return false;
+    if (state.store && state.store !== "All" && d.store !== state.store) return false;
+    if (state.minPct && pctOff(d) < state.minPct) return false;
+    if (q) {
+      const hay = (d.title + " " + d.store + " " + d.category).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+// sort: "best" (verdict first — record, good, caution — then biggest % off),
+// "saved" (most money saved), "price" (lowest price), "az" (name A–Z).
+export function sortDeals(deals, sort) {
+  const list = [...deals];
+  if (sort === "saved") return list.sort((a, b) => saved(b) - saved(a) || pctOff(b) - pctOff(a));
+  if (sort === "price") return list.sort((a, b) => a.price - b.price || pctOff(b) - pctOff(a));
+  if (sort === "az") return list.sort((a, b) => a.title.localeCompare(b.title));
+  return list.sort(
+    (a, b) => verdictRank(a) - verdictRank(b) || pctOff(b) - pctOff(a) || saved(b) - saved(a),
+  );
+}

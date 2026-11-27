@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="DealVerdict — 28 verified Black Friday deals, each price checked on 27 Nov 2026 against its 90-day usual price, with a three-tier signal and cross-store comparisons.">
+<title>DealVerdict — 28 verified Black Friday deals</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-4z"/><path d="m8.5 12 2.4 2.4L15.5 9.5" fill="none" stroke="#faf7ef" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-name">DealVerdict</span>
+    </a>
+    <p class="tagline">US prices in USD · Checked 27 Nov 2026 · Prices may have changed</p>
+  </div>
+</header>
+
+<section class="toolbar" id="toolbar">
+  <div class="wrap">
+    <div class="toolbar-row">
+      <label class="search-box">
+        <span class="visually-hidden">Search deals</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="Search products, stores, categories…" autocomplete="off">
+      </label>
+      <label class="select-box">Store
+        <select id="store-filter"></select>
+      </label>
+      <label class="select-box">Discount
+        <select id="discount-filter">
+          <option value="0">Any discount</option>
+          <option value="30">30% off or more</option>
+          <option value="50">50% off or more</option>
+        </select>
+      </label>
+      <label class="select-box">Sort
+        <select id="sort">
+          <option value="best">Signal + discount</option>
+          <option value="saved">Most money saved</option>
+          <option value="price">Lowest price</option>
+          <option value="az">Name A–Z</option>
+        </select>
+      </label>
+    </div>
+    <div class="chips" id="category-chips" role="group" aria-label="Filter by category"></div>
+  </div>
+</section>
+
+<main class="wrap" id="app"></main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Prices checked 27 Nov 2026 · Verify at the store before you buy.</p>
+  </div>
+</footer>
+</body>
+</html>
