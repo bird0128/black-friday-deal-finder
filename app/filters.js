@@ -53,13 +53,27 @@ export function alsoAt(deal, deals) {
   return deals.filter((d) => sameProduct(deal, d));
 }
 
-// Mean real saving across record + good deals only, as a fraction (e.g. 0.28).
-// Caution deals are excluded: their "discount" is mostly list-price theatre.
+// Mean real saving per unique product, as a fraction (e.g. 0.28), plus how
+// many unique products were counted. Listings of the same product at
+// different stores are one product: only the group's lowest verified price
+// counts, once. Caution listings count too — they are real products in the
+// view, and their small saving pulls the average down honestly.
+export function groupSavingStats(deals) {
+  const byGroup = new Map();
+  for (const d of deals) {
+    const cur = byGroup.get(d.group);
+    if (!cur || d.price < cur.price) byGroup.set(d.group, d);
+  }
+  const groups = [...byGroup.values()];
+  if (!groups.length) return { groups: 0, avg: 0 };
+  const sum = groups.reduce((acc, d) => acc + (d.usual - d.price) / d.usual, 0);
+  return { groups: groups.length, avg: sum / groups.length };
+}
+
+// Mean real saving per unique product (same as groupSavingStats().avg).
+// Kept for callers that only need the number.
 export function avgRealSaving(deals) {
-  const real = deals.filter((d) => d.verdict === "record" || d.verdict === "good");
-  if (!real.length) return 0;
-  const sum = real.reduce((acc, d) => acc + (d.usual - d.price) / d.usual, 0);
-  return sum / real.length;
+  return groupSavingStats(deals).avg;
 }
 
 // The cheapest listing(s) of a group, and how much cheaper than the next

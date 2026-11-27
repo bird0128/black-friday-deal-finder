@@ -2,7 +2,7 @@
 // Every value that comes from data is escaped before it is inserted.
 // Discount % and money saved are computed by filters.js, never stored.
 
-import { pctOff, saved, money, labelFor, checkedShort, alsoAt, avgRealSaving, bestPriceInfo } from "./filters.js";
+import { pctOff, saved, money, labelFor, checkedShort, alsoAt, groupSavingStats, bestPriceInfo } from "./filters.js";
 
 export function esc(s) {
   return String(s)
@@ -177,7 +177,9 @@ export function cardHTML(deal, deals) {
 // Site-wide stats bar. When filters are active it shows the filtered set
 // instead of the whole site, so the numbers move with the list below it.
 export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, rejectedOpen) {
-  const avg = Math.round(avgRealSaving(filtersActive ? shownDeals : allDeals) * 100);
+  const stats = groupSavingStats(filtersActive ? shownDeals : allDeals);
+  const avg = Math.round(stats.avg * 100);
+  const avgLabel = "Average saving across " + stats.groups + " unique product" + (stats.groups === 1 ? "" : "s");
   const firstNum = filtersActive ? shownDeals.length : allDeals.length;
   const firstLabel = filtersActive ? "Matching deals (of " + allDeals.length + ")" : "Verified deals";
   // Two representative rejected cases ride on the existing note line, so the
@@ -186,7 +188,7 @@ export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, re
   return (
     '<section class="stats" aria-label="Site statistics">' +
     '<div class="stat"><span class="stat-num">' + firstNum + '</span><span class="stat-label">' + esc(firstLabel) + "</span></div>" +
-    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">Average real saving</span><span class="stat-sub">vs the 90-day median, not list price</span></div>' +
+    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">' + esc(avgLabel) + '</span><span class="stat-sub">vs the 90-day median, not list price</span></div>' +
     '<button type="button" class="stat stat-btn" id="rejected-toggle" aria-expanded="' + (rejectedOpen ? "true" : "false") + '" aria-controls="rejected-drawer">' +
     '<span class="stat-num">' + rejectedDeals.length + '</span><span class="stat-label">Deals filtered out</span>' +
     '<span class="stat-hint">' + (rejectedOpen ? "Hide the list ↑" : "Tap to see why ↓") + "</span></button>" +
@@ -221,6 +223,28 @@ export function listHTML(deals, allDeals, rejectedDeals, filtersActive, rejected
   }
   const cards = deals.map((d) => cardHTML(d, allDeals)).join("");
   return stats + '<p class="count">Showing ' + deals.length + " of " + allDeals.length + ' deals</p><div class="grid">' + cards + "</div>";
+}
+
+// Short source name for a price-history link, from its host. The link text
+// names the page it points to; the "Usual:" sentence above it keeps the
+// research basis for the number itself.
+const HISTORY_LABELS = {
+  "camelcamelcamel.com": "CamelCamelCamel price history",
+  "www.techtimes.com": "TechTimes price history",
+  "www.digitalcitizen.life": "Digital Citizen price tracking",
+  "scoopdeals.com": "ScoopDeals 90-day price history",
+  "pricehistory.app": "PriceHistory.app price history",
+  "riverprice.com": "RiverPrice price history",
+  "rrtechpulse.com": "RR Tech Pulse price history",
+  "originalpricing.com": "Original Pricing price history",
+};
+
+function historyLabel(url) {
+  try {
+    return HISTORY_LABELS[new URL(url).hostname] || "Price history";
+  } catch {
+    return "Price history";
+  }
 }
 
 export function detailHTML(deal, deals) {
@@ -261,6 +285,12 @@ export function detailHTML(deal, deals) {
   const sourceCell = deal.sourceUrl
     ? '<a href="' + esc(deal.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(deal.source) + "</a>"
     : esc(deal.source);
+  // The usual-price evidence gets its own labelled link. Deals with no
+  // verifiable history page show only the deal coverage — never a made-up
+  // link.
+  const historyCell = deal.usualSourceUrl
+    ? '<a href="' + esc(deal.usualSourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(historyLabel(deal.usualSourceUrl)) + "</a>"
+    : null;
   return (
     '<article class="detail">' +
     '<p class="crumb"><a href="#/">← All deals</a></p>' +
@@ -278,7 +308,8 @@ export function detailHTML(deal, deals) {
     '<section class="detail-box"><h2>Price check</h2>' +
     "<dl>" +
     "<dt>Checked</dt><dd>" + esc(checkedShort(deal.checked)) + "</dd>" +
-    "<dt>Price source</dt><dd>" + sourceCell + "</dd>" +
+    "<dt>Deal coverage</dt><dd>" + sourceCell + "</dd>" +
+    (historyCell ? "<dt>Price history</dt><dd>" + historyCell + "</dd>" : "") +
     "<dt>Sale price</dt><dd>" + money(deal.price) + "</dd>" +
     "<dt>Usual price</dt><dd>" + money(deal.usual) + "</dd>" +
     (deal.low90 != null ? "<dt>90-day low</dt><dd>" + money(deal.low90) + "</dd>" : "") +
