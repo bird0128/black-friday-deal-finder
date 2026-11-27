@@ -36,14 +36,15 @@ export const DEALS = [
 
 // Deals checked in this round and left out because they could not be verified
 // or were not real savings. Shown in the "left out" drawer under the stats bar.
+// claimed = the advertised offer, as stated by the source; tag = why it failed.
 export const REJECTED_DEALS = [
-  {"title":"Apple iPad mini OLED (A20 Pro, 128GB) — $599 at Amazon","reason":"Released this month; no 90-day price history exists, so no median or 90-day low can be established — the $100 off is vs list only"},
-  {"title":"Apple Watch Series 12 GPS 42mm — $299 at Amazon","reason":"New model with no 90-day price history; the $100 off is vs the $399 list price only"},
-  {"title":"Dyson V9 Motorbar Cordless Vacuum — $269.95 at Amazon","reason":"Vacuum fits none of the five categories we cover, and no credible 90-day median could be established (only the inflated $599.99 list comparison)"},
-  {"title":"Dyson Airwrap i.d. Multi-Styler — $499 at Amazon","reason":"Beauty is outside the five categories we cover; no 90-day median established, only $150 off list"},
-  {"title":"Nike Air Jordan 1 Low Shoes — $68.98 at Nike","reason":"Fashion is outside the five categories we cover"},
-  {"title":"LG B6 48-inch OLED 4K TV — $599 at Best Buy","reason":"Could not verify a 90-day median this round; only the $999 list-price comparison was found"},
-  {"title":"Echo Dot Max (Newest Model) — $49.99 at Amazon","reason":"New model with no 90-day price history; the $70 off is vs the $119.99 list only"},
+  {"title":"Apple iPad mini OLED (A20 Pro, 128GB) — $599 at Amazon","claimed":"$599 · $100 off list","tag":"No 90-day history","reason":"Released this month; no 90-day price history exists, so no median or 90-day low can be established — the $100 off is vs list only"},
+  {"title":"Apple Watch Series 12 GPS 42mm — $299 at Amazon","claimed":"$299 · $100 off the $399 list","tag":"No 90-day history","reason":"New model with no 90-day price history; the $100 off is vs the $399 list price only"},
+  {"title":"Dyson V9 Motorbar Cordless Vacuum — $269.95 at Amazon","claimed":"$269.95 · vs the $599.99 list","tag":"Unverifiable","reason":"Vacuum fits none of the five categories we cover, and no credible 90-day median could be established (only the inflated $599.99 list comparison)"},
+  {"title":"Dyson Airwrap i.d. Multi-Styler — $499 at Amazon","claimed":"$499 · $150 off list","tag":"Out of scope","reason":"Beauty is outside the five categories we cover; no 90-day median established, only $150 off list"},
+  {"title":"Nike Air Jordan 1 Low Shoes — $68.98 at Nike","claimed":"$68.98 at Nike","tag":"Out of scope","reason":"Fashion is outside the five categories we cover"},
+  {"title":"LG B6 48-inch OLED 4K TV — $599 at Best Buy","claimed":"$599 · vs the $999 list","tag":"Unverifiable","reason":"Could not verify a 90-day median this round; only the $999 list-price comparison was found"},
+  {"title":"Echo Dot Max (Newest Model) — $49.99 at Amazon","claimed":"$49.99 · $70 off the $119.99 list","tag":"No 90-day history","reason":"New model with no 90-day price history; the $70 off is vs the $119.99 list only"},
 ];
 
 export const REJECTED_COUNT = REJECTED_DEALS.length;

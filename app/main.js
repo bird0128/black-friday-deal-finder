@@ -6,7 +6,7 @@ import { DEALS, CATEGORIES, STORES, REJECTED_DEALS } from "./data.js";
 import { filterDeals, sortDeals } from "./filters.js";
 import { listHTML, detailHTML, esc } from "./views.js";
 
-const state = { q: "", category: "All", store: "All", minPct: 0, sort: "best" };
+const state = { q: "", category: "All", store: "All", minPct: 0, sort: "best", signal: "all" };
 let rejectedOpen = false;
 
 const app = document.getElementById("app");
@@ -20,17 +20,28 @@ const sortSelect = document.getElementById("sort");
 const resetBtn = document.getElementById("reset-filters");
 
 function filtersActive() {
-  return state.q.trim() !== "" || state.category !== "All" || state.store !== "All" || state.minPct > 0;
+  return state.q.trim() !== "" || state.category !== "All" || state.store !== "All" || state.minPct > 0 || state.signal !== "all";
 }
 
 function renderChips() {
   const cats = ["All", ...CATEGORIES];
+  // Counts are computed from the live array, never written in by hand:
+  // record = 17, caution = 3 on the current data, and the labels move if
+  // the data ever changes.
+  const recordCount = DEALS.filter((d) => d.verdict === "record").length;
+  const cautionCount = DEALS.filter((d) => d.verdict === "caution").length;
+  const sigBtn = (key, label, count) =>
+    '<button type="button" class="chip signal-chip' + (state.signal === key ? " active" : "") + '" data-signal="' + key + '" aria-pressed="' + (state.signal === key) + '">' +
+    esc(label) + " (" + count + ")</button>";
   categoryChips.innerHTML = cats
     .map(
       (c) =>
         '<button type="button" class="chip' + (state.category === c ? " active" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>",
     )
-    .join("");
+    .join("") +
+    '<span class="chips-divider" aria-hidden="true"></span>' +
+    sigBtn("record", "● Record low only", recordCount) +
+    sigBtn("hide-caution", "● Hide Caution deals", cautionCount);
 }
 
 function renderStores() {
@@ -48,6 +59,13 @@ function renderList() {
   const toggle = document.getElementById("rejected-toggle");
   if (toggle) {
     toggle.addEventListener("click", () => {
+      rejectedOpen = !rejectedOpen;
+      renderList();
+    });
+  }
+  const noteToggle = document.getElementById("rejected-toggle-note");
+  if (noteToggle) {
+    noteToggle.addEventListener("click", () => {
       rejectedOpen = !rejectedOpen;
       renderList();
     });
@@ -83,6 +101,15 @@ searchInput.addEventListener("input", () => {
 });
 
 categoryChips.addEventListener("click", (e) => {
+  const sig = e.target.closest("button[data-signal]");
+  if (sig) {
+    // The two signal capsules are one choice: tapping the active one turns
+    // it off again, tapping the other switches to it.
+    state.signal = state.signal === sig.dataset.signal ? "all" : sig.dataset.signal;
+    renderChips();
+    renderList();
+    return;
+  }
   const btn = e.target.closest("button[data-cat]");
   if (!btn) return;
   state.category = btn.dataset.cat;
@@ -116,6 +143,7 @@ resetBtn.addEventListener("click", () => {
   state.store = "All";
   state.minPct = 0;
   state.sort = "best";
+  state.signal = "all";
   searchInput.value = "";
   discountSelect.value = "0";
   sortSelect.value = "best";

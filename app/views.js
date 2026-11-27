@@ -134,9 +134,10 @@ export function cardHTML(deal, deals) {
     ? '<p class="also">Also at ' + others.map((o) => '<a href="#/deal/' + esc(o.id) + '">' + esc(o.store) + " for " + money(o.price) + "</a>").join(" · ") + "</p>"
     : "";
   const best = bestPriceInfo(deal, deals);
+  // One line, always: the banner sits on top of the card, so a second line
+  // pushes the whole row down and hides the bottom buttons in some views.
   const bestBadge = best
-    ? '<p class="best-badge">★ Best store price' +
-      (best.saving > 0 ? " · " + money(best.saving) + " cheaper than " + esc(best.nextStore) : "") + "</p>"
+    ? '<p class="best-badge">★ Best store price · Beats ' + esc(best.nextStore) + " by " + money(best.saving) + "</p>"
     : "";
   return (
     '<article class="card">' +
@@ -173,6 +174,9 @@ export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, re
   const avg = Math.round(avgRealSaving(filtersActive ? shownDeals : allDeals) * 100);
   const firstNum = filtersActive ? shownDeals.length : allDeals.length;
   const firstLabel = filtersActive ? "Matching deals (of " + allDeals.length + ")" : "Verified deals";
+  // Two representative rejected cases ride on the existing note line, so the
+  // preview costs no extra height; the full list lives in the drawer below.
+  const preview = rejectedDeals.slice(0, 2).map((r) => esc(r.title.split(" — ")[0]) + " (" + esc(r.tag.toLowerCase()) + ")").join(" · ");
   return (
     '<section class="stats" aria-label="Site statistics">' +
     '<div class="stat"><span class="stat-num">' + firstNum + '</span><span class="stat-label">' + esc(firstLabel) + "</span></div>" +
@@ -181,8 +185,8 @@ export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, re
     '<span class="stat-num">' + rejectedDeals.length + '</span><span class="stat-label">Deals filtered out</span>' +
     '<span class="stat-hint">' + (rejectedOpen ? "Hide the list ↑" : "Tap to see why ↓") + "</span></button>" +
     "</section>" +
-    '<p class="stats-note">We leave out deals we can\'t verify or that aren\'t real savings — ' +
-    rejectedDeals.length + " checked and rejected.</p>" +
+    '<p class="stats-note">Left out: ' + rejectedDeals.length + " checked and rejected — e.g. " + preview +
+    '. <button type="button" class="note-link" id="rejected-toggle-note">' + (rejectedOpen ? "Hide the list ↑" : "Show all " + rejectedDeals.length + " →") + "</button></p>" +
     (rejectedOpen ? rejectedDrawerHTML(rejectedDeals) : "")
   );
 }
@@ -191,9 +195,13 @@ function rejectedDrawerHTML(rejectedDeals) {
   return (
     '<section class="rejected-drawer" id="rejected-drawer" aria-label="Deals we checked and left out">' +
     "<h2>Left out — deals we checked and rejected</h2>" +
-    "<ul>" +
-    rejectedDeals.map((r) => "<li><strong>" + esc(r.title) + "</strong> — " + esc(r.reason) + "</li>").join("") +
-    "</ul>" +
+    '<div class="rejected-grid">' +
+    rejectedDeals.map((r) =>
+      '<article class="rejected-item"><p class="rejected-title">' + esc(r.title) + '</p>' +
+      '<p class="rejected-claimed">Claimed: ' + esc(r.claimed) + "</p>" +
+      '<p class="rejected-reason">' + esc(r.reason) + "</p>" +
+      '<p><span class="reject-tag">' + esc(r.tag) + "</span></p></article>").join("") +
+    "</div>" +
     "<p>We only list a deal when we can check its usual price over the past 90 days. These seven failed that bar.</p>" +
     "</section>"
   );
@@ -213,11 +221,36 @@ export function detailHTML(deal, deals) {
   const pct = pctOff(deal);
   const lab = labelFor(deal);
   const others = alsoAt(deal, deals);
+  // The verdict, worked out in the open: the arithmetic first, then the rule
+  // it was judged by. Every number comes from this deal's own data.
+  const diff = Math.max(0, deal.usual - deal.price);
+  const pct1 = ((1 - deal.price / deal.usual) * 100).toFixed(1);
+  let rule;
+  if (deal.verdict === "record") {
+    rule = deal.low90 != null
+      ? "Record low: the current price is at or below the 90-day low (" + money(deal.low90) + ")" +
+        (deal.price < deal.low90 ? " — " + money(deal.low90 - deal.price) + " below it." : " — exactly the low.")
+      : "Record low: the current price is at or below the lowest price we could confirm in the past 90 days.";
+  } else if (deal.verdict === "good") {
+    rule = "Real deal: a genuine cut of " + pct + "% below the 90-day median — real money off, though not a new 90-day low.";
+  } else {
+    rule = "Caution: the saving vs the usual price is small, and the headline discount is mostly measured against an inflated list price.";
+  }
+  const formula =
+    '<section class="detail-box"><h2>How we calculated this verdict</h2>' +
+    "<p><strong>Current (" + money(deal.price) + ") vs 90-day median (" + money(deal.usual) + ") = −" + money(diff) + " (−" + pct1 + "%)</strong></p>" +
+    "<p>" + esc(rule) + "</p>" +
+    "</section>";
+  // Every listing of the same product, cheapest first, so the comparison is
+  // the whole group — not just "another store".
+  const group = [deal, ...others].sort((a, b) => a.price - b.price);
   const compare = others.length
-    ? '<section class="detail-box"><h2>Same product at another store</h2><ul>' +
-      others.map((o) => "<li><strong>" + esc(o.store) + "</strong> — " + money(o.price) + " (usual " + money(o.usual) + ", −" + pctOff(o) + "%) " +
-        '<a href="#/deal/' + esc(o.id) + '">See this deal</a></li>').join("") +
-      "</ul><p>Same product, different store — pick the one that suits you.</p></section>"
+    ? '<section class="detail-box"><h2>Store comparison — same product</h2>' +
+      '<table class="compare-table"><thead><tr><th>Store</th><th>Price</th><th>Usual</th><th>Off</th><th></th></tr></thead><tbody>' +
+      group.map((o) => "<tr" + (o.id === deal.id ? ' class="compare-this"' : "") + "><td>" + esc(o.store) + (o.id === deal.id ? " (this deal)" : "") + "</td>" +
+        "<td><strong>" + money(o.price) + "</strong></td><td>" + money(o.usual) + "</td><td>−" + pctOff(o) + "%</td><td>" +
+        (o.id === deal.id ? "—" : '<a href="#/deal/' + esc(o.id) + '">See this deal</a>') + "</td></tr>").join("") +
+      "</tbody></table><p>Same product, different store — pick the one that suits you.</p></section>"
     : "";
   return (
     '<article class="detail">' +
@@ -233,7 +266,6 @@ export function detailHTML(deal, deals) {
     "</section>" +
     '<p class="blurb">' + esc(deal.blurb) + "</p>" +
     '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">Buy at ' + esc(deal.store) + " ↗</a>" +
-    compare +
     '<section class="detail-box"><h2>Price check</h2>' +
     "<dl>" +
     "<dt>Checked</dt><dd>" + esc(checkedShort(deal.checked)) + "</dd>" +
@@ -244,6 +276,8 @@ export function detailHTML(deal, deals) {
     "</dl>" +
     "<p>Prices can change fast on Black Friday — always confirm the price on the store page before you buy.</p>" +
     "</section>" +
+    formula +
+    compare +
     "</article>"
   );
 }

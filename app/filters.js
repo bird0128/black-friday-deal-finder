@@ -84,6 +84,8 @@ export function filterDeals(deals, state) {
     if (state.category && state.category !== "All" && d.category !== state.category) return false;
     if (state.store && state.store !== "All" && d.store !== state.store) return false;
     if (state.minPct && pctOff(d) < state.minPct) return false;
+    if (state.signal === "record" && d.verdict !== "record") return false;
+    if (state.signal === "hide-caution" && d.verdict === "caution") return false;
     if (q) {
       const hay = (d.title + " " + d.store + " " + d.category).toLowerCase();
       if (!hay.includes(q)) return false;
