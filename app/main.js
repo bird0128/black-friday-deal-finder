@@ -25,11 +25,13 @@ function filtersActive() {
 
 function renderChips() {
   const cats = ["All", ...CATEGORIES];
-  // Counts are computed from the live array, never written in by hand:
-  // record = 17, caution = 3 on the current data, and the labels move if
-  // the data ever changes.
-  const recordCount = DEALS.filter((d) => d.verdict === "record").length;
-  const cautionCount = DEALS.filter((d) => d.verdict === "caution").length;
+  // Counts follow the current search/category/store/discount filters, but
+  // never the signal filter itself: they answer "of the deals you are
+  // looking at, how many would this capsule match?" — computed from the
+  // live array, never written in by hand.
+  const base = filterDeals(DEALS, { ...state, signal: "all" });
+  const recordCount = base.filter((d) => d.verdict === "record").length;
+  const cautionCount = base.filter((d) => d.verdict === "caution").length;
   const sigBtn = (key, label, count) =>
     '<button type="button" class="chip signal-chip' + (state.signal === key ? " active" : "") + '" data-signal="' + key + '" aria-pressed="' + (state.signal === key) + '">' +
     esc(label) + " (" + count + ")</button>";
@@ -53,6 +55,9 @@ function renderStores() {
 function renderList() {
   window.__shotReady = false;
   toolbar.hidden = false;
+  // The signal capsules live in the toolbar, but their numbers follow the
+  // list filters, so they are re-rendered with every list render.
+  renderChips();
   const shown = sortDeals(filterDeals(DEALS, state), state.sort);
   app.innerHTML = listHTML(shown, DEALS, REJECTED_DEALS, filtersActive(), rejectedOpen);
   document.title = "DealVerdict — 28 verified Black Friday deals";

@@ -126,6 +126,12 @@ export function priceBarHTML(deal, large, showScale = true) {
   );
 }
 
+// Buy button: a real product page gets "Buy at …"; a deal whose store
+// link is only a search page is labelled honestly as a search entry.
+function storeBtnLabel(deal) {
+  return deal.productUrl ? "Buy at " + deal.store + " ↗" : "Search at " + deal.store + " ↗";
+}
+
 export function cardHTML(deal, deals) {
   const pct = pctOff(deal);
   const lab = labelFor(deal);
@@ -162,7 +168,7 @@ export function cardHTML(deal, deals) {
     '<p class="checked">Checked ' + esc(checkedShort(deal.checked)) + "</p>" +
     '<div class="card-actions">' +
     '<a class="why-link" href="#/deal/' + esc(deal.id) + '">Why this verdict →</a>' +
-    '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">Buy at ' + esc(deal.store) + " ↗</a>" +
+    '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">' + esc(storeBtnLabel(deal)) + "</a>" +
     "</div></div>" +
     "</article>"
   );
@@ -180,7 +186,7 @@ export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, re
   return (
     '<section class="stats" aria-label="Site statistics">' +
     '<div class="stat"><span class="stat-num">' + firstNum + '</span><span class="stat-label">' + esc(firstLabel) + "</span></div>" +
-    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">Average real saving</span></div>' +
+    '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">Average real saving</span><span class="stat-sub">vs the 90-day median, not list price</span></div>' +
     '<button type="button" class="stat stat-btn" id="rejected-toggle" aria-expanded="' + (rejectedOpen ? "true" : "false") + '" aria-controls="rejected-drawer">' +
     '<span class="stat-num">' + rejectedDeals.length + '</span><span class="stat-label">Deals filtered out</span>' +
     '<span class="stat-hint">' + (rejectedOpen ? "Hide the list ↑" : "Tap to see why ↓") + "</span></button>" +
@@ -252,6 +258,9 @@ export function detailHTML(deal, deals) {
         (o.id === deal.id ? "—" : '<a href="#/deal/' + esc(o.id) + '">See this deal</a>') + "</td></tr>").join("") +
       "</tbody></table><p>Same product, different store — pick the one that suits you.</p></section>"
     : "";
+  const sourceCell = deal.sourceUrl
+    ? '<a href="' + esc(deal.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(deal.source) + "</a>"
+    : esc(deal.source);
   return (
     '<article class="detail">' +
     '<p class="crumb"><a href="#/">← All deals</a></p>' +
@@ -265,11 +274,11 @@ export function detailHTML(deal, deals) {
     '<p class="usual-source">Usual: ' + esc(deal.usualSource) + "</p>" +
     "</section>" +
     '<p class="blurb">' + esc(deal.blurb) + "</p>" +
-    '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">Buy at ' + esc(deal.store) + " ↗</a>" +
+    '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">' + esc(storeBtnLabel(deal)) + "</a>" +
     '<section class="detail-box"><h2>Price check</h2>' +
     "<dl>" +
     "<dt>Checked</dt><dd>" + esc(checkedShort(deal.checked)) + "</dd>" +
-    "<dt>Price source</dt><dd>" + esc(deal.source) + "</dd>" +
+    "<dt>Price source</dt><dd>" + sourceCell + "</dd>" +
     "<dt>Sale price</dt><dd>" + money(deal.price) + "</dd>" +
     "<dt>Usual price</dt><dd>" + money(deal.usual) + "</dd>" +
     (deal.low90 != null ? "<dt>90-day low</dt><dd>" + money(deal.low90) + "</dd>" : "") +

@@ -139,6 +139,7 @@ a { color: var(--green); }
 .stat { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .stat-num { font-size: 30px; font-weight: 800; color: #fff; line-height: 1.1; }
 .stat-label { font-size: 12.5px; font-weight: 600; color: #cfe3d2; margin-top: 2px; }
+.stat-sub { font-size: 11px; font-weight: 500; color: #a7c4ae; margin-top: 1px; }
 .stats-note { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-align: center; }
 /* Inline expander inside the note line: opens the same drawer as the stat. */
 .note-link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--green); cursor: pointer; text-decoration: underline; }
@@ -162,30 +163,30 @@ a { color: var(--green); }
 .store-btn:hover { background: var(--green-deep); }
 
 /* Detail page */
-.detail { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 22px; max-width: 760px; margin: 0 auto; }
-.crumb { margin: 0 0 12px; font-size: 14px; }
-.detail h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.25; }
+.detail { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 20px 16px; max-width: 760px; margin: 0 auto; }
+.crumb { margin: 0 0 8px; font-size: 14px; }
+.detail h2 { margin: 0 0 2px; font-size: 22px; line-height: 1.25; }
 .big-store { font-size: 15px; }
-.big-prices .price { font-size: 32px; }
-.big-prices .was { font-size: 18px; }
-.big-save { font-size: 16px; }
-.evidence { background: var(--green-soft); border-radius: 10px; padding: 12px 14px; }
+.big-prices .price { font-size: 28px; }
+.big-prices .was { font-size: 16px; }
+.big-save { font-size: 15px; }
+.evidence { background: var(--green-soft); border-radius: 10px; padding: 10px 14px; }
 .evidence h2 { margin-bottom: 6px; }
 .big-label { margin-bottom: 10px; }
 .big-label .badge { font-size: 14px; padding: 4px 12px; }
 .big-label .label-note { font-size: 14px; color: var(--ink); }
-.blurb { font-size: 16px; margin: 12px 0; }
-.big-btn { margin: 0 0 16px; max-width: 320px; }
-.detail-box { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 16px; }
-.detail-box h2 { font-size: 17px; margin: 0 0 8px; }
+.blurb { font-size: 15px; margin: 8px 0; }
+.big-btn { margin: 0 0 12px; max-width: 320px; }
+.detail-box { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.detail-box h2 { font-size: 16px; margin: 0 0 6px; }
 .detail-box ul { margin: 0 0 8px; padding-left: 20px; }
-.detail-box p { margin: 6px 0; font-size: 14px; }
+.detail-box p { margin: 5px 0; font-size: 14px; }
 .detail-box dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; }
 .detail-box dt { font-weight: 700; color: var(--muted); }
 .detail-box dd { margin: 0; }
 /* Store comparison: same product at every store, cheapest first. */
 .compare-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 8px; }
-.compare-table th, .compare-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.compare-table th, .compare-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .compare-table th { color: var(--muted); font-size: 12.5px; }
 .compare-table tr.compare-this { background: var(--green-soft); }
 
