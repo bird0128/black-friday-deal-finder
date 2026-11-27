@@ -2,7 +2,7 @@
 // Every value that comes from data is escaped before it is inserted.
 // Discount % and money saved are computed by filters.js, never stored.
 
-import { pctOff, saved, money, labelFor, checkedShort, alsoAt, avgRealSaving } from "./filters.js";
+import { pctOff, saved, money, labelFor, checkedShort, alsoAt, avgRealSaving, bestPriceInfo } from "./filters.js";
 
 export function esc(s) {
   return String(s)
@@ -61,10 +61,14 @@ export function priceBarPoints(deal) {
     ];
   }
   if (hi <= lo) hi = lo + 1;
-  return points.map((p) => ({
-    ...p,
-    pct: Math.min(100, Math.max(0, ((p.value - lo) / (hi - lo)) * 100)),
-  }));
+  return {
+    lo,
+    hi,
+    points: points.map((p) => ({
+      ...p,
+      pct: Math.min(100, Math.max(0, ((p.value - lo) / (hi - lo)) * 100)),
+    })),
+  };
 }
 
 function alignClass(pct) {
@@ -73,8 +77,8 @@ function alignClass(pct) {
   return "align-center";
 }
 
-export function priceBarHTML(deal, large) {
-  const points = priceBarPoints(deal);
+export function priceBarHTML(deal, large, showScale = true) {
+  const { points, lo, hi } = priceBarPoints(deal);
   const byKey = Object.fromEntries(points.map((p) => [p.key, p]));
   const dots = points
     .map(
@@ -113,9 +117,11 @@ export function priceBarHTML(deal, large) {
   return (
     '<div class="pbar' + (large ? " pbar-large" : "") + '">' +
     '<div class="pbar-labels pbar-labels-top">' + topLabels + "</div>" +
-    '<div class="pbar-track">' + dots + "</div>" +
+    '<div class="pbar-track" role="meter" aria-label="Current price ' + esc(money(deal.price)) +
+    " on a scale from " + esc(money(lo)) + " to " + esc(money(hi)) + '" aria-valuemin="' + lo +
+    '" aria-valuemax="' + hi + '" aria-valuenow="' + deal.price + '">' + dots + "</div>" +
     '<div class="pbar-labels">' + bottomLabels + "</div>" +
-    '<p class="pbar-scale">' + esc(scaleNote) + "</p>" +
+    (showScale ? '<p class="pbar-scale">' + esc(scaleNote) + "</p>" : "") +
     "</div>"
   );
 }
@@ -125,10 +131,16 @@ export function cardHTML(deal, deals) {
   const lab = labelFor(deal);
   const others = alsoAt(deal, deals);
   const also = others.length
-    ? '<p class="also">Also at ' + others.map((o) => esc(o.store) + " for " + money(o.price)).join(" · ") + "</p>"
+    ? '<p class="also">Also at ' + others.map((o) => '<a href="#/deal/' + esc(o.id) + '">' + esc(o.store) + " for " + money(o.price) + "</a>").join(" · ") + "</p>"
+    : "";
+  const best = bestPriceInfo(deal, deals);
+  const bestBadge = best
+    ? '<p class="best-badge">★ Best store price' +
+      (best.saving > 0 ? " · " + money(best.saving) + " cheaper than " + esc(best.nextStore) : "") + "</p>"
     : "";
   return (
     '<article class="card">' +
+    bestBadge +
     '<a class="card-link" href="#/deal/' + esc(deal.id) + '" aria-label="' + esc(deal.title) + " at " + esc(deal.store) + '">' +
     '<div class="card-art cat-' + esc(deal.category.toLowerCase().replace(/[^a-z]+/g, "-")) + '">' +
     '<span class="card-icon">' + iconFor(deal.category) + "</span>" +
@@ -141,39 +153,60 @@ export function cardHTML(deal, deals) {
     '<p class="prices"><span class="price">' + money(deal.price) + '</span> <s class="was">' + money(deal.usual) + "</s></p>" +
     '<p class="save">' + money(saved(deal)) + " off</p>" +
     '<p class="label-line">' + verdictBadge(deal) + '<span class="label-note">' + esc(lab.note) + "</span></p>" +
-    priceBarHTML(deal, false) +
+    priceBarHTML(deal, false, false) +
     '<p class="usual-source">Usual: ' + esc(deal.usualSource) + "</p>" +
+    "</div></a>" +
+    '<div class="card-foot">' +
     also +
     '<p class="checked">Checked ' + esc(checkedShort(deal.checked)) + "</p>" +
-    "</div></a>" +
-    '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener">Go to ' + esc(deal.store) + " ↗</a>" +
+    '<div class="card-actions">' +
+    '<a class="why-link" href="#/deal/' + esc(deal.id) + '">Why this verdict →</a>' +
+    '<a class="store-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">Buy at ' + esc(deal.store) + " ↗</a>" +
+    "</div></div>" +
     "</article>"
   );
 }
 
-// Site-wide stats bar. These are whole-site numbers and never change with
-// the filters; the "Showing X of N" line below it does.
-export function statsHTML(allDeals, rejectedCount) {
-  const avg = Math.round(avgRealSaving(allDeals) * 100);
+// Site-wide stats bar. When filters are active it shows the filtered set
+// instead of the whole site, so the numbers move with the list below it.
+export function statsHTML(shownDeals, allDeals, rejectedDeals, filtersActive, rejectedOpen) {
+  const avg = Math.round(avgRealSaving(filtersActive ? shownDeals : allDeals) * 100);
+  const firstNum = filtersActive ? shownDeals.length : allDeals.length;
+  const firstLabel = filtersActive ? "Matching deals (of " + allDeals.length + ")" : "Verified deals";
   return (
     '<section class="stats" aria-label="Site statistics">' +
-    '<div class="stat"><span class="stat-num">' + allDeals.length + '</span><span class="stat-label">Verified deals</span></div>' +
+    '<div class="stat"><span class="stat-num">' + firstNum + '</span><span class="stat-label">' + esc(firstLabel) + "</span></div>" +
     '<div class="stat"><span class="stat-num">' + avg + '%</span><span class="stat-label">Average real saving</span></div>' +
-    '<div class="stat"><span class="stat-num">' + rejectedCount + '</span><span class="stat-label">Deals filtered out</span></div>' +
+    '<button type="button" class="stat stat-btn" id="rejected-toggle" aria-expanded="' + (rejectedOpen ? "true" : "false") + '" aria-controls="rejected-drawer">' +
+    '<span class="stat-num">' + rejectedDeals.length + '</span><span class="stat-label">Deals filtered out</span>' +
+    '<span class="stat-hint">' + (rejectedOpen ? "Hide the list ↑" : "Tap to see why ↓") + "</span></button>" +
     "</section>" +
     '<p class="stats-note">We leave out deals we can\'t verify or that aren\'t real savings — ' +
-    rejectedCount + " checked and rejected.</p>"
+    rejectedDeals.length + " checked and rejected.</p>" +
+    (rejectedOpen ? rejectedDrawerHTML(rejectedDeals) : "")
   );
 }
 
-export function listHTML(deals, allDeals, total, rejectedCount) {
-  const stats = statsHTML(allDeals, rejectedCount);
+function rejectedDrawerHTML(rejectedDeals) {
+  return (
+    '<section class="rejected-drawer" id="rejected-drawer" aria-label="Deals we checked and left out">' +
+    "<h2>Left out — deals we checked and rejected</h2>" +
+    "<ul>" +
+    rejectedDeals.map((r) => "<li><strong>" + esc(r.title) + "</strong> — " + esc(r.reason) + "</li>").join("") +
+    "</ul>" +
+    "<p>We only list a deal when we can check its usual price over the past 90 days. These seven failed that bar.</p>" +
+    "</section>"
+  );
+}
+
+export function listHTML(deals, allDeals, rejectedDeals, filtersActive, rejectedOpen) {
+  const stats = statsHTML(deals, allDeals, rejectedDeals, filtersActive, rejectedOpen);
   if (!deals.length) {
-    return stats + '<p class="count">Showing 0 of ' + total + ' deals</p>' +
+    return stats + '<p class="count">Showing 0 of ' + allDeals.length + ' deals</p>' +
       '<div class="empty"><p>No deals match those filters.</p><p>Try a different search or clear a filter.</p></div>';
   }
   const cards = deals.map((d) => cardHTML(d, allDeals)).join("");
-  return stats + '<p class="count">Showing ' + deals.length + " of " + total + ' deals</p><div class="grid">' + cards + "</div>";
+  return stats + '<p class="count">Showing ' + deals.length + " of " + allDeals.length + ' deals</p><div class="grid">' + cards + "</div>";
 }
 
 export function detailHTML(deal, deals) {
@@ -199,7 +232,7 @@ export function detailHTML(deal, deals) {
     '<p class="usual-source">Usual: ' + esc(deal.usualSource) + "</p>" +
     "</section>" +
     '<p class="blurb">' + esc(deal.blurb) + "</p>" +
-    '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener">Go to ' + esc(deal.store) + " ↗</a>" +
+    '<a class="store-btn big-btn" href="' + esc(deal.url) + '" target="_blank" rel="noopener noreferrer">Buy at ' + esc(deal.store) + " ↗</a>" +
     compare +
     '<section class="detail-box"><h2>Price check</h2>' +
     "<dl>" +

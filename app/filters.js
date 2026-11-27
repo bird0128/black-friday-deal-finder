@@ -62,6 +62,22 @@ export function avgRealSaving(deals) {
   return sum / real.length;
 }
 
+// The cheapest listing(s) of a group, and how much cheaper than the next
+// price in the group. Null when the deal is not the cheapest, when the group
+// has only one listing, or when every listing in the group costs the same
+// (then no store beats another, so there is nothing to highlight).
+export function bestPriceInfo(deal, deals) {
+  const group = deals.filter((d) => d.group === deal.group);
+  if (group.length < 2) return null;
+  const min = Math.min(...group.map((d) => d.price));
+  if (deal.price !== min) return null;
+  const higher = group.map((d) => d.price).filter((p) => p > min);
+  if (!higher.length) return null;
+  const next = Math.min(...higher);
+  const nextStore = group.find((d) => d.price === next).store;
+  return { saving: next - min, nextStore };
+}
+
 export function filterDeals(deals, state) {
   const q = (state.q || "").trim().toLowerCase();
   return deals.filter((d) => {

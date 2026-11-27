@@ -23,31 +23,32 @@
 
 <section class="toolbar" id="toolbar">
   <div class="wrap">
-    <div class="toolbar-row">
+    <form class="toolbar-row" role="search" id="search-form">
       <label class="search-box">
         <span class="visually-hidden">Search deals</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="search" type="search" placeholder="Search products, stores, categories…" autocomplete="off">
+        <input id="search" type="search" placeholder="Search products, stores, categories…" autocomplete="off" aria-label="Search products, stores, categories">
       </label>
       <label class="select-box">Store
-        <select id="store-filter"></select>
+        <select id="store-filter" aria-label="Filter by store"></select>
       </label>
       <label class="select-box">Discount
-        <select id="discount-filter">
+        <select id="discount-filter" aria-label="Filter by discount">
           <option value="0">Any discount</option>
           <option value="30">30% off or more</option>
           <option value="50">50% off or more</option>
         </select>
       </label>
       <label class="select-box">Sort
-        <select id="sort">
+        <select id="sort" aria-label="Sort deals">
           <option value="best">Signal + discount</option>
           <option value="saved">Most money saved</option>
           <option value="price">Lowest price</option>
           <option value="az">Name A–Z</option>
         </select>
       </label>
-    </div>
+      <button type="button" class="reset-btn" id="reset-filters">Reset filters</button>
+    </form>
     <div class="chips" id="category-chips" role="group" aria-label="Filter by category"></div>
   </div>
 </section>
